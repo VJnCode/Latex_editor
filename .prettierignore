@@ -1,0 +1,12 @@
+.next
+node_modules
+drizzle
+coverage
+playwright-report
+test-results
+package-lock.json
+dist
+.data
+test-results
+blob-report
+src/components/ui
