@@ -15,6 +15,8 @@ export function getDatabaseHandle(): DatabaseHandle {
     globalForDb.__dbHandle = createDatabase({
       url: e.DATABASE_URL,
       pgliteDir: e.PGLITE_DIR,
+      // Serverless instances scale horizontally — keep each one's share of connections small.
+      poolSize: process.env.VERCEL ? 5 : 10,
     });
   }
   return globalForDb.__dbHandle;

@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
@@ -36,6 +37,9 @@ export function createDatabase(opts: CreateDatabaseOptions = {}): DatabaseHandle
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
     });
+    // On Vercel Fluid compute, release idle clients before an instance is suspended
+    // so connections aren't leaked. No-op everywhere else.
+    if (process.env.VERCEL) attachDatabasePool(pool);
     return {
       db: drizzlePg(pool, { schema }) as unknown as Database,
       driver: "postgres",

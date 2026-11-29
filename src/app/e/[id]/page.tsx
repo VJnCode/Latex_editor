@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/copy-button";
 import { Math } from "@/components/math";
 import { Button } from "@/components/ui/button";
 import { encodeShare } from "@/lib/share";
+import { site } from "@/lib/site";
 import { equationId } from "@/lib/validation";
 import { equationsRepo } from "@/server/repositories";
 
@@ -73,7 +74,7 @@ export default async function PublicEquationPage({ params }: PageProps<"/e/[id]"
       <p className="mt-10 text-center text-sm text-muted-foreground">
         Made with{" "}
         <Link href="/" className="text-foreground underline underline-offset-4">
-          Equation Editor
+          {site.name}
         </Link>
       </p>
     </div>

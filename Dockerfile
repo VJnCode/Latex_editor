@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.7
 # ─────────────────────────────────────────────────────────────
 # Production image: Next.js standalone server (~200 MB, non-root)
-#   docker build -t equation-editor .
-#   docker run -p 3000:3000 -e DATABASE_URL=... -e BETTER_AUTH_SECRET=... equation-editor
+#   docker build -t equa .
+#   docker run -p 3000:3000 -e DATABASE_URL=... -e BETTER_AUTH_SECRET=... equa
 # ─────────────────────────────────────────────────────────────
-ARG NODE_VERSION=24-alpine
+ARG NODE_VERSION=26-alpine
 
 FROM node:${NODE_VERSION} AS deps
 WORKDIR /app

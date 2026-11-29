@@ -4,7 +4,7 @@ import { EditorWorkspace } from "@/components/editor/editor-workspace";
 export default function HomePage() {
   return (
     <>
-      <h1 className="sr-only">LaTeX equation editor</h1>
+      <h1 className="sr-only">Equa — LaTeX equation editor</h1>
       <EditorWorkspace />
     </>
   );

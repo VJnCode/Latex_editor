@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { site } from "@/lib/site";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { getDb } from "@/server/db";
@@ -11,10 +12,10 @@ function createAuth() {
   const isProd = e.NODE_ENV === "production";
 
   return betterAuth({
-    appName: "LaTeX Equation Editor",
+    appName: site.name,
     baseURL: e.NEXT_PUBLIC_APP_URL,
     secret: e.BETTER_AUTH_SECRET,
-    trustedOrigins: [e.NEXT_PUBLIC_APP_URL],
+    trustedOrigins: e.TRUSTED_ORIGINS,
     database: drizzleAdapter(getDb(), {
       provider: "pg",
       schema: {

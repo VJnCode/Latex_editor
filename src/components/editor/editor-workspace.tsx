@@ -50,7 +50,7 @@ import { PreviewPanel } from "./preview-panel";
 import { SaveDialog } from "./save-dialog";
 import { SymbolPalette } from "./symbol-palette";
 
-const DRAFT_KEY = "equation-editor:draft:v1";
+const DRAFT_KEY = "equa:draft:v1";
 const DEFAULT_LATEX = "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}";
 
 interface Draft {

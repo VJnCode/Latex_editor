@@ -1,11 +1,12 @@
 import "server-only";
 import { z } from "zod";
+import { deploymentOrigins, siteUrl } from "@/lib/site";
 
 const DEV_SECRET = "dev-only-secret-do-not-use-in-production-0123456789";
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  NEXT_PUBLIC_APP_URL: z.url().default("http://localhost:3000"),
+  NEXT_PUBLIC_APP_URL: z.url(),
   DATABASE_URL: z
     .string()
     .trim()
@@ -23,7 +24,11 @@ const schema = z.object({
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
-export type ServerEnv = z.infer<typeof schema> & { BETTER_AUTH_SECRET: string };
+export type ServerEnv = z.infer<typeof schema> & {
+  BETTER_AUTH_SECRET: string;
+  /** All origins this deployment is served from (Vercel production, branch and preview URLs). */
+  TRUSTED_ORIGINS: string[];
+};
 
 let cached: ServerEnv | undefined;
 
@@ -37,7 +42,8 @@ const isBuildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
 export function env(): ServerEnv {
   if (cached) return cached;
 
-  const parsed = schema.safeParse(process.env);
+  // On Vercel the public URL is derived from system variables when not set explicitly.
+  const parsed = schema.safeParse({ ...process.env, NEXT_PUBLIC_APP_URL: siteUrl() });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  • ${i.path.join(".")}: ${i.message}`);
     throw new Error(`Invalid environment variables:\n${issues.join("\n")}`);
@@ -54,7 +60,11 @@ export function env(): ServerEnv {
       throw new Error(`Invalid production configuration:\n  • ${problems.join("\n  • ")}`);
   }
 
-  cached = { ...e, BETTER_AUTH_SECRET: e.BETTER_AUTH_SECRET || DEV_SECRET };
+  cached = {
+    ...e,
+    BETTER_AUTH_SECRET: e.BETTER_AUTH_SECRET || DEV_SECRET,
+    TRUSTED_ORIGINS: deploymentOrigins(),
+  };
   return cached;
 }
 

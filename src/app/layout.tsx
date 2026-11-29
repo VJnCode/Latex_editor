@@ -1,33 +1,34 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { SiteHeader } from "@/components/site-header";
+import { site, siteUrl } from "@/lib/site";
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
+  metadataBase: new URL(siteUrl()),
   title: {
-    default: "Equation Editor — write, preview and export LaTeX",
-    template: "%s · Equation Editor",
+    default: `${site.name} — ${site.tagline}`,
+    template: `%s · ${site.name}`,
   },
-  description:
-    "A fast LaTeX equation editor with a visual symbol palette, live KaTeX preview, PNG/SVG/MathML export and a cloud library for your equations.",
-  applicationName: "Equation Editor",
-  keywords: ["LaTeX", "equation editor", "KaTeX", "math", "MathML", "formula"],
-  openGraph: { type: "website", siteName: "Equation Editor" },
+  description: site.description,
+  applicationName: site.name,
+  keywords: ["LaTeX", "equation editor", "KaTeX", "math", "MathML", "formula", site.name],
+  openGraph: { type: "website", siteName: site.name },
+  appleWebApp: { title: site.name, statusBarStyle: "black-translucent" },
   twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: dark)", color: site.colors.ink },
   ],
 };
 
@@ -51,6 +52,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
         </Providers>
+        {/* Privacy-friendly analytics + Core Web Vitals, served first-party by Vercel. */}
+        {process.env.VERCEL && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );

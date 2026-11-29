@@ -9,8 +9,10 @@ import { runMigrations } from "../src/server/db/migrate";
 
 async function main() {
   const url = process.env.DATABASE_URL?.trim() || undefined;
-  if (!url && process.env.NODE_ENV === "production") {
-    throw new Error("DATABASE_URL is required to migrate in production");
+  if (!url && (process.env.NODE_ENV === "production" || process.env.VERCEL)) {
+    throw new Error(
+      "DATABASE_URL is required to migrate in production (add it in Vercel → Settings → Environment Variables)",
+    );
   }
   const handle = createDatabase({
     url,

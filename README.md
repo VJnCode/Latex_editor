@@ -1,10 +1,19 @@
-# Equation Editor
+<p align="center">
+  <img src="public/icon-192.png" width="96" height="96" alt="Equa logo" />
+</p>
 
-A production-grade LaTeX equation editor. Pick symbols from a visual palette or type LaTeX,
+<h1 align="center">Equa</h1>
+
+<p align="center"><strong>Beautiful math, typed fast.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/VJnCode/Latex_editor/actions/workflows/ci.yml"><img src="https://github.com/VJnCode/Latex_editor/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FVJnCode%2FLatex_editor&env=BETTER_AUTH_SECRET&envDescription=Session%20signing%20secret%20(min%2032%20chars)&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%7D%5D"><img src="https://vercel.com/button" alt="Deploy with Vercel" /></a>
+</p>
+
+Equa is a LaTeX equation editor. Pick symbols from a visual palette or type LaTeX,
 see a live KaTeX preview, export to **PNG / SVG / MathML**, and save equations to a cloud
 library with shareable public pages.
-
-[![CI](https://github.com/VJnCode/Latex_editor/actions/workflows/ci.yml/badge.svg)](https://github.com/VJnCode/Latex_editor/actions/workflows/ci.yml)
 
 ## Features
 
@@ -36,11 +45,11 @@ library with shareable public pages.
 | Auth       | [Better Auth](https://better-auth.com) — sessions in Postgres, rate-limited, CSRF-protected                                    |
 | Validation | Zod (shared by server actions, REST API and forms)                                                                             |
 | Testing    | Vitest (unit + DB integration), Playwright (E2E, desktop + mobile)                                                             |
-| Delivery   | GitHub Actions CI, Docker (standalone, non-root), Vercel-ready                                                                 |
+| Delivery   | [Vercel](https://vercel.com) (Fluid compute, Analytics, Speed Insights), GitHub Actions CI, Docker as an alternative           |
 
 ## Quick start
 
-Requires **Node.js 22+** (see `.nvmrc`).
+Requires **Node.js 26 LTS** (see `.nvmrc`; `nvm use` picks it up).
 
 ```bash
 npm install
@@ -53,7 +62,7 @@ No database setup is needed: without `DATABASE_URL`, the app uses an embedded Po
 
 ```bash
 docker compose up -d db
-echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/latex_editor" >> .env.local
+echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/equa" >> .env.local
 npm run dev
 ```
 
@@ -69,6 +78,7 @@ npm run dev
 | `npm run db:generate`     | Create a SQL migration after editing `src/server/db/schema.ts`    |
 | `npm run db:migrate`      | Apply pending migrations                                          |
 | `npm run db:studio`       | Browse the database (Drizzle Studio)                              |
+| `npm run icons`           | Regenerate favicon / app icons from `src/app/icon.svg`            |
 
 ## Project structure
 
@@ -116,34 +126,52 @@ All endpoints require a signed-in session cookie and return JSON. Errors use
 | `DELETE` | `/api/v1/equations/:id`               | Delete → `204`                                               |
 | `GET`    | `/api/health`                         | `200 {status:"ok"}` or `503` if the database is down         |
 
-## Deployment
+## Deployment (Vercel)
 
-The app needs a Postgres database and two secrets. Migrations are plain SQL in `drizzle/`.
+Equa is built for [Vercel](https://vercel.com). Everything Vercel needs is in `vercel.json`:
+the build runs `npm run db:migrate && npm run build`, so every deployment applies pending SQL
+migrations from `drizzle/` before going live.
 
-**Required environment variables in production**
+**One-click:** use the **Deploy with Vercel** button above. It clones the repo, provisions a
+Neon Postgres database (which sets `DATABASE_URL`) and asks for `BETTER_AUTH_SECRET`.
 
-| Variable               | Notes                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `DATABASE_URL`         | Any Postgres 14+: Neon, Supabase, RDS, Cloud SQL…                               |
-| `BETTER_AUTH_SECRET`   | ≥ 32 chars — `openssl rand -base64 32`                                          |
-| `NEXT_PUBLIC_APP_URL`  | Public HTTPS URL, e.g. `https://equations.example.com`                          |
-| `GITHUB_*`, `GOOGLE_*` | Optional OAuth credentials (callback: `<APP_URL>/api/auth/callback/<provider>`) |
+**Manually:**
 
-The server refuses to start serving requests if required production config is missing.
+1. Push this repo to GitHub and click **Add New → Project** in Vercel, then import it.
+2. **Storage → Create Database → Neon** (or paste any Postgres URL as `DATABASE_URL`).
+   With the Neon integration, every preview deployment gets its own database branch.
+3. **Settings → Environment Variables**:
 
-### Vercel + Neon
+   | Variable               | Required | Notes                                                                                                 |
+   | ---------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`         | yes      | Set automatically by the Neon integration. Use the **pooled** connection string.                      |
+   | `BETTER_AUTH_SECRET`   | yes      | ≥ 32 chars: `openssl rand -base64 32`                                                                 |
+   | `NEXT_PUBLIC_APP_URL`  | no       | Only for a custom domain. Otherwise it's derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`. |
+   | `GITHUB_*`, `GOOGLE_*` | no       | OAuth credentials (callback: `<APP_URL>/api/auth/callback/<provider>`)                                |
 
-1. Create a Postgres database (e.g. Neon) and copy its pooled connection string.
-2. Import the repo in Vercel and set the variables above.
-3. Set the build command to `npm run db:migrate && npm run build` (or run migrations from CI).
+4. Deploy. Pushes to `main` go to production; pull requests get preview URLs automatically.
+5. Optional: enable **Analytics** and **Speed Insights** in the project dashboard. The
+   components are already wired in and only load on Vercel.
 
-### Docker (any host: Fly.io, Railway, Render, ECS, Kubernetes…)
+Vercel-specific behaviour built in:
+
+- The public URL, auth base URL and trusted origins resolve from Vercel's system environment
+  variables, so sign-in works on production, branch and preview URLs without extra config.
+- Postgres pools are small per instance and are attached to
+  [`attachDatabasePool`](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package#database-connection-pool-management),
+  which closes idle connections before Fluid compute suspends an instance.
+- The CSP allows the Vercel preview toolbar on preview deployments only.
+- Pick the same region for your functions (**Settings → Functions**) and your database.
+
+The server refuses to serve requests if required production config is missing.
+
+### Docker (any other host)
 
 ```bash
-docker build --build-arg NEXT_PUBLIC_APP_URL=https://equations.example.com -t equation-editor .
+docker build --build-arg NEXT_PUBLIC_APP_URL=https://equa.example.com -t equa .
 docker run -p 3000:3000 \
-  -e DATABASE_URL=postgres://… -e BETTER_AUTH_SECRET=… -e NEXT_PUBLIC_APP_URL=https://equations.example.com \
-  equation-editor
+  -e DATABASE_URL=postgres://… -e BETTER_AUTH_SECRET=… -e NEXT_PUBLIC_APP_URL=https://equa.example.com \
+  equa
 ```
 
 The container applies migrations on start (set `RUN_MIGRATIONS=false` with multiple replicas and run

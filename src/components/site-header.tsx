@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoMark } from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
+import { site } from "@/lib/site";
 import { getCurrentUser } from "@/server/session";
 import { NavLinks, NavLinksFallback } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
@@ -15,14 +17,13 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span
-            aria-hidden
-            className="grid size-7 place-items-center rounded-md bg-primary font-serif text-lg text-primary-foreground italic"
-          >
-            ∑
-          </span>
-          <span className="hidden sm:inline">Equation Editor</span>
+        <Link
+          href="/"
+          aria-label={`${site.name} home`}
+          className="flex items-center gap-2 font-semibold tracking-tight"
+        >
+          <LogoMark />
+          <span className="hidden text-lg sm:inline">{site.name}</span>
         </Link>
         <Suspense fallback={<NavLinksFallback />}>
           <NavLinks />
