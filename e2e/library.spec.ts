@@ -33,6 +33,21 @@ test("sign up, save an equation, publish it, and delete it", async ({ page, brow
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByText("All changes saved")).toBeVisible();
 
+  // Version history: two versions, restore the first, then put the edit back
+  await page.getByRole("button", { name: "History" }).click();
+  const sheet = page.getByRole("dialog", { name: "History" });
+  const versions = sheet.getByRole("list", { name: "Saved versions" });
+  await expect(versions.getByText(/^Version 2 · Pythagoras/)).toBeVisible();
+  await expect(versions.getByText(/^Version 1 · Pythagoras/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Restore version 1" }).click();
+  await expect(versions.getByText("Restored from version 1")).toBeVisible();
+  await expect(page.locator(".cm-content")).toHaveText("a^2 + b^2 = c^2");
+  await sheet.getByRole("button", { name: "Restore version 2" }).click();
+  await expect(versions.getByText("Restored from version 2")).toBeVisible();
+  await expect(page.locator(".cm-content")).toHaveText("a^2 + b^2 = c^2 \\quad");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("All changes saved")).toBeVisible();
+
   // Public page is visible to anonymous visitors
   const anon = await browser.newContext();
   const anonPage = await anon.newPage();

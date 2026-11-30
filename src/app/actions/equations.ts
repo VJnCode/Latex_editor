@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { equationId, equationInput, equationPatch } from "@/lib/validation";
-import { NotFoundError, type EquationDTO } from "@/server/equations";
+import { equationId, equationInput, equationPatch, revisionVersion } from "@/lib/validation";
+import { NotFoundError, type EquationDTO, type RevisionDTO } from "@/server/equations";
 import { logger } from "@/server/logger";
 import { equationsRepo } from "@/server/repositories";
 import { getCurrentUser } from "@/server/session";
@@ -54,5 +54,26 @@ export async function deleteEquationAction(id: unknown): Promise<ActionResult> {
   return run("deleteEquation", async (userId) => {
     await equationsRepo().remove(userId, equationId.parse(id));
     revalidatePath("/library");
+  });
+}
+
+export async function listRevisionsAction(id: unknown): Promise<ActionResult<RevisionDTO[]>> {
+  return run("listRevisions", (userId) =>
+    equationsRepo().listRevisions(userId, equationId.parse(id)),
+  );
+}
+
+export async function restoreRevisionAction(
+  id: unknown,
+  version: unknown,
+): Promise<ActionResult<EquationDTO>> {
+  return run("restoreRevision", async (userId) => {
+    const restored = await equationsRepo().restoreRevision(
+      userId,
+      equationId.parse(id),
+      revisionVersion.parse(version),
+    );
+    revalidatePath("/library");
+    return restored;
   });
 }

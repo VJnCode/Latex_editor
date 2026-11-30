@@ -29,6 +29,9 @@ library with shareable public pages.
   with Open Graph preview images for saved equations.
 - **Accounts & library** — email/password plus optional GitHub/Google sign-in; private by
   default; search and pagination.
+- **History** — every save of a library equation is kept as a version you can open or restore
+  (last 100 per equation), plus a device-local "Recent" list that works without an account
+  (`Ctrl/⌘ ⇧ H`).
 - **Works offline-first** — unsaved drafts autosave to the browser.
 - **Keyboard shortcuts** — `Ctrl/⌘ S` save · `Ctrl/⌘ ⇧ C` copy LaTeX · `Ctrl/⌘ ⇧ E` export PNG · `/` search symbols.
 - **Accessible** — semantic landmarks, labelled controls, keyboard navigation, reduced-motion support,
@@ -117,14 +120,16 @@ All endpoints require a signed-in session cookie and return JSON. Errors use
 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`. Responses carry
 `X-Request-Id` and `RateLimit-*` headers (120 req/min per user; 30/min for creates).
 
-| Method   | Path                                  | Description                                                  |
-| -------- | ------------------------------------- | ------------------------------------------------------------ |
-| `GET`    | `/api/v1/equations?q=&limit=&cursor=` | List your equations (newest first, keyset-paginated)         |
-| `POST`   | `/api/v1/equations`                   | Create `{ title, latex, displayMode?, visibility? }` → `201` |
-| `GET`    | `/api/v1/equations/:id`               | Fetch one                                                    |
-| `PATCH`  | `/api/v1/equations/:id`               | Partial update (unknown fields are rejected)                 |
-| `DELETE` | `/api/v1/equations/:id`               | Delete → `204`                                               |
-| `GET`    | `/api/health`                         | `200 {status:"ok"}` or `503` if the database is down         |
+| Method   | Path                                               | Description                                                  |
+| -------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| `GET`    | `/api/v1/equations?q=&limit=&cursor=`              | List your equations (newest first, keyset-paginated)         |
+| `POST`   | `/api/v1/equations`                                | Create `{ title, latex, displayMode?, visibility? }` → `201` |
+| `GET`    | `/api/v1/equations/:id`                            | Fetch one                                                    |
+| `PATCH`  | `/api/v1/equations/:id`                            | Partial update (unknown fields are rejected)                 |
+| `DELETE` | `/api/v1/equations/:id`                            | Delete → `204`                                               |
+| `GET`    | `/api/v1/equations/:id/revisions`                  | Version history, newest first                                |
+| `POST`   | `/api/v1/equations/:id/revisions/:version/restore` | Restore a version (recorded as a new version)                |
+| `GET`    | `/api/health`                                      | `200 {status:"ok"}` or `503` if the database is down         |
 
 ## Deployment (Vercel)
 

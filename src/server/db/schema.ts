@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
 
@@ -112,6 +113,28 @@ export const equations = pgTable(
   ],
 );
 
+/**
+ * Immutable content snapshots. A row is written whenever an equation's title, LaTeX or
+ * display mode changes, so the full history can be browsed and any version restored.
+ */
+export const equationRevisions = pgTable(
+  "equation_revisions",
+  {
+    id: varchar("id", { length: 21 }).primaryKey(),
+    equationId: varchar("equation_id", { length: 21 })
+      .notNull()
+      .references(() => equations.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    title: varchar("title", { length: 120 }).notNull(),
+    latex: text("latex").notNull(),
+    displayMode: boolean("display_mode").notNull(),
+    /** Optional human-readable reason, e.g. "Restored from version 3". */
+    message: varchar("message", { length: 200 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("equation_revisions_equation_version_idx").on(t.equationId, t.version)],
+);
+
 /** Fixed-window counters for the public REST API rate limiter. */
 export const apiRateLimits = pgTable("api_rate_limits", {
   key: text("key").primaryKey(),
@@ -123,9 +146,18 @@ export const usersRelations = relations(users, ({ many }) => ({
   equations: many(equations),
 }));
 
-export const equationsRelations = relations(equations, ({ one }) => ({
+export const equationsRelations = relations(equations, ({ one, many }) => ({
   owner: one(users, { fields: [equations.userId], references: [users.id] }),
+  revisions: many(equationRevisions),
+}));
+
+export const equationRevisionsRelations = relations(equationRevisions, ({ one }) => ({
+  equation: one(equations, {
+    fields: [equationRevisions.equationId],
+    references: [equations.id],
+  }),
 }));
 
 export type Equation = typeof equations.$inferSelect;
 export type NewEquation = typeof equations.$inferInsert;
+export type EquationRevision = typeof equationRevisions.$inferSelect;

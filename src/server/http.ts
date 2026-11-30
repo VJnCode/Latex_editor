@@ -39,7 +39,8 @@ interface HandlerContext {
  */
 export function authedRoute<Ctx>(
   handler: (req: Request, ctx: Ctx, h: HandlerContext) => Promise<Response>,
-  opts: { limit?: number; windowSeconds?: number } = {},
+  /** `bucket` gives a route its own counter so a strict write limit isn't consumed by reads. */
+  opts: { limit?: number; windowSeconds?: number; bucket?: string } = {},
 ) {
   return async (req: Request, ctx: Ctx): Promise<Response> => {
     const requestId = req.headers.get("x-request-id") ?? crypto.randomUUID();
@@ -50,10 +51,14 @@ export function authedRoute<Ctx>(
       if (!user) {
         res = problem(401, "Unauthorized", "Sign in to use this endpoint.");
       } else {
-        const rl = await rateLimit(getDb(), `api:${user.id}:${clientIp(req)}`, {
-          limit: opts.limit ?? 120,
-          windowSeconds: opts.windowSeconds ?? 60,
-        });
+        const rl = await rateLimit(
+          getDb(),
+          `api:${opts.bucket ?? "default"}:${user.id}:${clientIp(req)}`,
+          {
+            limit: opts.limit ?? 120,
+            windowSeconds: opts.windowSeconds ?? 60,
+          },
+        );
         if (!rl.allowed) {
           res = problem(429, "Too Many Requests", "Rate limit exceeded. Try again later.");
           res.headers.set(

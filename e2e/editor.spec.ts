@@ -55,6 +55,21 @@ test("restores the draft after reload", async ({ page }) => {
   await expect(editor(page)).toHaveText("E = mc^2");
 });
 
+test("keeps a device history that can be reopened", async ({ page }) => {
+  await setLatex(page, "e^{i\\pi} + 1 = 0");
+  await page.waitForTimeout(1800); // history debounce
+  await setLatex(page, "x^2");
+
+  await page.getByRole("button", { name: "History" }).click();
+  const sheet = page.getByRole("dialog", { name: "History" });
+  await expect(sheet.getByRole("tab", { name: "Versions" })).toBeDisabled();
+  const recent = sheet.getByRole("list", { name: "Recent equations on this device" });
+  await expect(recent.getByRole("listitem")).toHaveCount(1);
+  await recent.getByRole("button", { name: "Open" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(editor(page)).toHaveText("e^{i\\pi} + 1 = 0");
+});
+
 test("opens a share link", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await setLatex(page, "\\sum_{n=1}^{\\infty} \\frac{1}{n^2}");

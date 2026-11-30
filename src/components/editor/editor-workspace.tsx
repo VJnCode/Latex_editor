@@ -7,6 +7,7 @@ import {
   DownloadIcon,
   FileCodeIcon,
   GlobeIcon,
+  HistoryIcon,
   ImageIcon,
   LinkIcon,
   Loader2Icon,
@@ -42,9 +43,17 @@ import { modKeyLabel, useHotkeys } from "@/hooks/use-hotkeys";
 import { useSession } from "@/lib/auth-client";
 import { copyImageToClipboard, copyText, exportImage } from "@/lib/export";
 import { toMathML } from "@/lib/latex/render";
+import {
+  HISTORY_KEY,
+  loadHistory,
+  recordEntry,
+  saveHistory,
+  type HistoryEntry,
+} from "@/lib/local-history";
 import { buildShareUrl, readShareFromHash } from "@/lib/share";
 import { LATEX_MAX_LENGTH, TITLE_MAX_LENGTH } from "@/lib/validation";
 import type { EquationDTO } from "@/server/equations";
+import { HistorySheet, type LoadableContent } from "./history-sheet";
 import { LatexEditor, type LatexEditorHandle } from "./latex-editor";
 import { PreviewPanel } from "./preview-panel";
 import { SaveDialog } from "./save-dialog";
@@ -116,10 +125,15 @@ export function EditorWorkspace({ initial }: { initial?: EquationDTO }) {
   const [saving, setSaving] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [localHistory, setLocalHistory] = useState<HistoryEntry[]>([]);
+  const [revisionKey, setRevisionKey] = useState(initial?.updatedAt);
 
   const editorRef = useRef<LatexEditorHandle>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  /** Set when content is replaced wholesale (opened/restored) so history starts a new entry. */
+  const startFreshEntry = useRef(false);
 
   const isSaved = Boolean(initial);
   const dirty = isSaved && savedSnapshot !== JSON.stringify([latex, displayMode, title]);
@@ -154,6 +168,62 @@ export function EditorWorkspace({ initial }: { initial?: EquationDTO }) {
     }, 400);
     return () => clearTimeout(id);
   }, [latex, displayMode, title, hydrated, initial]);
+
+  // Device history: record the current equation once typing settles. Reads storage fresh
+  // each time so several open tabs merge instead of overwriting each other.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!initial && latex === DEFAULT_LATEX) return;
+    const id = setTimeout(() => {
+      const next = recordEntry(
+        loadHistory(),
+        { latex, displayMode, title, equationId: initial?.id },
+        Date.now(),
+        { fresh: startFreshEntry.current },
+      );
+      startFreshEntry.current = false;
+      saveHistory(next);
+      setLocalHistory(next);
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [latex, displayMode, title, hydrated, initial]);
+
+  // Keep the history list in sync with other tabs.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial read of browser-only storage
+    setLocalHistory(loadHistory());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === HISTORY_KEY) setLocalHistory(loadHistory());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const updateLocalHistory = (fn: (list: HistoryEntry[]) => HistoryEntry[]) => {
+    const next = fn(loadHistory());
+    saveHistory(next);
+    setLocalHistory(next);
+  };
+
+  function loadContent(content: LoadableContent) {
+    startFreshEntry.current = true;
+    setLatex(content.latex);
+    setDisplayMode(content.displayMode);
+    if (content.title) setTitle(content.title);
+    setHistoryOpen(false);
+    toast.success("Opened in the editor", {
+      description: isSaved ? "Save to keep it as a new version." : undefined,
+    });
+  }
+
+  function applyRestored(eq: EquationDTO) {
+    startFreshEntry.current = true;
+    setLatex(eq.latex);
+    setDisplayMode(eq.displayMode);
+    setTitle(eq.title);
+    setSavedSnapshot(JSON.stringify([eq.latex, eq.displayMode, eq.title]));
+    setRevisionKey(eq.updatedAt);
+  }
 
   // Warn before leaving with unsaved changes to a library equation.
   useEffect(() => {
@@ -199,6 +269,7 @@ export function EditorWorkspace({ initial }: { initial?: EquationDTO }) {
     if (handleResult(res)) {
       setSavedSnapshot(JSON.stringify([res.data.latex, res.data.displayMode, res.data.title]));
       setTitle(res.data.title);
+      setRevisionKey(res.data.updatedAt);
       toast.success("Saved");
     }
   }
@@ -273,6 +344,7 @@ export function EditorWorkspace({ initial }: { initial?: EquationDTO }) {
     { combo: "mod+shift+c", handler: () => void actions.copyLatex() },
     { combo: "mod+shift+e", handler: () => void actions.png("#ffffff") },
     { combo: "/", handler: () => searchRef.current?.focus() },
+    { combo: "mod+shift+h", handler: () => setHistoryOpen((o) => !o) },
   ]);
 
   return (
@@ -309,6 +381,15 @@ export function EditorWorkspace({ initial }: { initial?: EquationDTO }) {
               <PlusIcon /> New
             </Button>
           )}
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
+                <HistoryIcon /> History
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>History ({mod}⇧H)</TooltipContent>
+          </Tooltip>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -445,6 +526,18 @@ export function EditorWorkspace({ initial }: { initial?: EquationDTO }) {
           </Panel>
         </div>
       </div>
+
+      <HistorySheet
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        equationId={initial?.id}
+        revisionKey={revisionKey}
+        localEntries={localHistory}
+        onLoad={loadContent}
+        onRestored={applyRestored}
+        onRemoveLocal={(id) => updateLocalHistory((list) => list.filter((e) => e.id !== id))}
+        onClearLocal={() => updateLocalHistory(() => [])}
+      />
 
       <SaveDialog
         open={saveOpen}

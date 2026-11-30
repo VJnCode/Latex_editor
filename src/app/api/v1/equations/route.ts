@@ -19,5 +19,5 @@ export const POST = authedRoute(
       headers: { Location: `/api/v1/equations/${created.id}` },
     });
   },
-  { limit: 30 },
+  { limit: 30, bucket: "write" },
 );

@@ -32,6 +32,9 @@ export const equationPatch = z
   .strict()
   .refine((p) => Object.keys(p).length > 0, "At least one field must be provided");
 
+/** Revision numbers start at 1. */
+export const revisionVersion = z.coerce.number().int().min(1).max(2_147_483_647);
+
 export const listQuery = z.object({
   q: z
     .string()
